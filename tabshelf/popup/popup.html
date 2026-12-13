@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TabShelf</title>
+  <link rel="stylesheet" href="../lib/theme.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon32.png" alt="" width="20" height="20">
+    <strong>TabShelf</strong>
+    <span class="muted" id="version"></span>
+    <span class="grow"></span>
+    <span class="chip" id="account" title="Chrome profile this shelf belongs to"></span>
+  </header>
+
+  <main>
+    <section id="current" class="card">
+      <div class="row">
+        <img class="favicon" id="fav" alt="">
+        <input id="title" class="grow" placeholder="Title">
+      </div>
+      <div class="url muted" id="url"></div>
+      <div class="exists" id="exists" hidden></div>
+
+      <div class="field">
+        <label for="category">Category <span class="hint">— use / for sub-levels, e.g. Learning/AI/Agents</span></label>
+        <input id="category" list="categories" autocomplete="off" placeholder="Inbox">
+        <datalist id="categories"></datalist>
+      </div>
+
+      <div class="field">
+        <label for="target">Read by</label>
+        <div class="row">
+          <input id="target" type="date" class="grow">
+          <div class="quick" id="quick">
+            <button class="btn small" data-days="0">Today</button>
+            <button class="btn small" data-days="3">+3d</button>
+            <button class="btn small" data-days="7">+1w</button>
+            <button class="btn small" data-days="30">+1m</button>
+            <button class="btn small" data-days="">None</button>
+          </div>
+        </div>
+      </div>
+
+      <details id="more">
+        <summary>Notes &amp; tags</summary>
+        <div class="field"><label for="tags">Tags (comma separated)</label><input id="tags" placeholder="video, must-read"></div>
+        <div class="field"><label for="notes">Notes</label><textarea id="notes" rows="2" placeholder="Why does this matter?"></textarea></div>
+      </details>
+
+      <div class="row opts">
+        <label class="inline"><input type="checkbox" id="closeAfter"> Close tab(s) after saving</label>
+      </div>
+
+      <div class="row actions">
+        <button class="btn primary grow" id="saveOne">Save this tab</button>
+        <button class="btn" id="saveAll" title="Save every tab in this window into the same category">Save all <span id="tabCount"></span></button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="stats" id="stats"></div>
+    <div class="row">
+      <span class="sync"><span class="dot" id="syncDot"></span> <span id="syncText" class="muted"></span></span>
+      <span class="grow"></span>
+      <button class="btn" id="openManager">Open shelf ↗</button>
+    </div>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

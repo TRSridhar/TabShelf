@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TabShelf</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="../lib/theme.css">
+  <link rel="stylesheet" href="manager.css">
+</head>
+<body>
+  <header class="topbar">
+    <img src="../icons/icon48.png" alt="" width="26" height="26">
+    <h1>TabShelf</h1>
+    <span class="muted" id="version"></span>
+    <span class="chip" id="account" title="This Chrome profile's shelf"></span>
+    <span class="grow"></span>
+    <button class="sync-chip" id="syncChip" title="Click to sync now"><span class="dot" id="syncDot"></span><span id="syncText">…</span></button>
+    <details class="menu">
+      <summary class="btn">Export ▾</summary>
+      <div class="menu-pop">
+        <button id="exportJson">Full backup (.json)<small>All tabs + settings. Re-import any time.</small></button>
+        <button id="exportMd">Reading list (.md)<small>Readable checklist grouped by category.</small></button>
+      </div>
+    </details>
+    <button class="btn" id="importBtn">Import</button>
+    <button class="btn" id="settingsBtn">Settings</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <div class="layout">
+    <aside>
+      <nav id="views"></nav>
+      <div class="tree-head">
+        <span>Categories</span>
+        <button class="icon-btn" id="addRootCat" title="New top-level category">＋</button>
+      </div>
+      <ul id="tree" class="tree"></ul>
+      <p class="aside-tip muted">Tip: drag items onto a category to move them. Use “/” for sub-levels, e.g. <code>Work/Project X/Docs</code>.</p>
+    </aside>
+
+    <main>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search title, URL, notes, tags…  ( / )" class="grow">
+        <select id="statusFilter" title="Status">
+          <option value="active">To read (unread + reading)</option>
+          <option value="unread">Unread</option>
+          <option value="reading">Reading</option>
+          <option value="done">Done</option>
+          <option value="all">All statuses</option>
+        </select>
+        <select id="sortBy" title="Sort">
+          <option value="target">Sort: read-by date</option>
+          <option value="opened">Sort: date opened (newest)</option>
+          <option value="openedOld">Sort: date opened (oldest)</option>
+          <option value="saved">Sort: date saved (newest)</option>
+          <option value="title">Sort: title</option>
+        </select>
+        <select id="groupBy" title="Group">
+          <option value="category">Group: category</option>
+          <option value="due">Group: due date</option>
+          <option value="none">Group: none</option>
+        </select>
+      </div>
+
+      <div class="crumbs" id="crumbs"></div>
+
+      <div class="bulk" id="bulk" hidden>
+        <strong id="selCount"></strong>
+        <button class="btn small" id="bulkOpen">Open</button>
+        <button class="btn small" id="bulkMove">Move to…</button>
+        <button class="btn small" id="bulkDate">Read by…</button>
+        <button class="btn small" id="bulkDone">Mark done</button>
+        <button class="btn small" id="bulkUnread">Mark unread</button>
+        <button class="btn small danger" id="bulkDelete">Delete</button>
+        <span class="grow"></span>
+        <button class="btn small" id="bulkClear">Clear selection</button>
+      </div>
+
+      <div id="list"></div>
+    </main>
+  </div>
+
+  <!-- Edit item -->
+  <dialog id="editDlg">
+    <form method="dialog" id="editForm">
+      <h2>Edit item</h2>
+      <div class="field"><label>Title</label><input name="title" required></div>
+      <div class="field"><label>URL</label><input name="url" type="url" required></div>
+      <div class="field"><label>Category</label><input name="category" list="catList" autocomplete="off"></div>
+      <div class="grid2">
+        <div class="field"><label>Read by</label><input name="targetDate" type="date"></div>
+        <div class="field"><label>Status</label>
+          <select name="status"><option value="unread">Unread</option><option value="reading">Reading</option><option value="done">Done</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Date opened</label><input name="openedAt" type="datetime-local"></div>
+      <div class="field"><label>Tags (comma separated)</label><input name="tags"></div>
+      <div class="field"><label>Notes</label><textarea name="notes" rows="3"></textarea></div>
+      <p class="muted small" id="editMeta"></p>
+      <div class="dlg-actions">
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="ok">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <datalist id="catList"></datalist>
+
+  <!-- Generic ask -->
+  <dialog id="askDlg">
+    <form method="dialog">
+      <h2 id="askTitle"></h2>
+      <p id="askMsg" class="muted"></p>
+      <input id="askInput" autocomplete="off">
+      <div class="dlg-actions">
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="ok" id="askOk">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Import -->
+  <dialog id="importDlg">
+    <form method="dialog">
+      <h2>Import</h2>
+      <div id="importSummary"></div>
+      <div class="radio-group">
+        <label class="inline"><input type="radio" name="mode" value="merge" checked> <span><b>Merge</b> — add new tabs; for the same URL, the most recently updated wins</span></label>
+        <label class="inline"><input type="radio" name="mode" value="replace"> <span><b>Replace</b> — your shelf becomes exactly the imported file (current data is backed up first)</span></label>
+        <label class="inline" id="importSettingsRow"><input type="checkbox" id="importSettings"> <span>Also import settings</span></label>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="ok">Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settingsDlg" class="wide">
+    <form method="dialog" id="settingsForm">
+      <h2>Settings</h2>
+
+      <section class="set-section">
+        <h3>Storage folder</h3>
+        <p class="muted small">Your shelf is kept in Chrome <em>and</em> written as readable JSON files to a folder you choose. Pick a folder inside Google Drive / OneDrive / Dropbox to get it backed up automatically. Each Chrome profile gets its own sub-folder, so one folder can serve all your accounts.</p>
+        <div class="folder-box" id="folderBox"></div>
+        <div class="row wrap">
+          <button type="button" class="btn primary" id="pickFolder">Choose folder…</button>
+          <button type="button" class="btn" id="reconnect" hidden>Allow access again</button>
+          <button type="button" class="btn" id="disconnect">Disconnect</button>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>This profile</h3>
+        <div class="grid2">
+          <div class="field">
+            <label>Profile label (sub-folder name)</label>
+            <input name="profileLabel" required>
+            <p class="muted small" id="emailNote"></p>
+          </div>
+          <div class="field">
+            <label>Default category</label>
+            <input name="defaultCategory" list="catList">
+          </div>
+          <div class="field">
+            <label>Default “read by” (days from today, 0 = none)</label>
+            <input name="defaultTargetDays" type="number" min="0" max="365">
+          </div>
+          <div class="field">
+            <label>Options</label>
+            <label class="inline"><input type="checkbox" name="closeTabAfterSave"> Close tab after saving</label>
+            <label class="inline"><input type="checkbox" name="showBadge"> Show due count on toolbar icon</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="set-section">
+        <h3>Backups &amp; recovery</h3>
+        <div class="grid2">
+          <div class="field"><label>Backups to keep</label><input name="backupsToKeep" type="number" min="1" max="500"></div>
+          <div class="field"><label>Auto-backup at most every (minutes)</label><input name="backupIntervalMinutes" type="number" min="0"></div>
+        </div>
+        <div class="row wrap">
+          <button type="button" class="btn" id="backupNow">Back up now</button>
+          <button type="button" class="btn" id="pushNow">Write to file now</button>
+          <button type="button" class="btn" id="pullNow">Reload from file</button>
+        </div>
+        <div id="backupList" class="backup-list"></div>
+      </section>
+
+      <section class="set-section">
+        <h3>About</h3>
+        <div id="about" class="muted small"></div>
+      </section>
+
+      <div class="dlg-actions">
+        <button class="btn" value="cancel" formnovalidate>Close</button>
+        <button class="btn primary" value="ok">Save settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="manager.js"></script>
+</body>
+</html>
